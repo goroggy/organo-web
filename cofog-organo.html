@@ -113,7 +113,7 @@
   <header class="topbar">
     <a class="brand" href="cofog-organo.html"><img src="logo.svg" alt="" width="30" height="30" style="vertical-align:middle;margin-right:10px">ORGANO</a>
     <div class="scope">Feladat és szervezet</div>
-    <div class="scope" id="pubstamp" title="A kiadás időpontja (a kiadó szkript írja be)" style="font-size:.78rem;opacity:.8">Kiadva: 2027-01-01 14:41</div>
+    <div class="scope" id="pubstamp" title="A kiadás időpontja (a kiadó szkript írja be)" style="font-size:.78rem;opacity:.8">Kiadva: 2027-01-01 17:54</div>
     <nav class="topnav">
       <a href="#" id="navHome">Kezdőlap</a>
       <a href="szmsz-transfer-overview.html" id="navChart">Átadások ábrája</a>
@@ -616,36 +616,37 @@
     let timer; $('q').addEventListener('input', e => { clearTimeout(timer); timer = setTimeout(() => { query = e.target.value.trim(); if (mode === 'szmsz') return window.SzmszView.query(query); renderTree(); if (selected) { const n = current().byCode.get(selected); if (n) mode === 'cofog' ? showCofog(n) : showNace(n); } }, 120); });
     const markTabs = () => ['Cofog', 'Nace', 'Szmsz'].forEach(t => $('tab' + t).classList.toggle('on', mode === t.toLowerCase()));
     const HINT = {
-      cofog: 'A bal oldali fa a kormányzati funkciók (COFOG) rendje: egy funkcióra kattintva látszik, mely minisztériumok felelnek érte, és mely SZMSZ-feladatok tartoznak hozzá.',
+      cofog: 'A bal oldali fa a kormányzati funkciók (COFOG) rendje: egy funkcióra kattintva látszik, mely minisztériumok felelnek érte, és mely SZMSZ-feladatok tartoznak hozzá. A hivatalok feladatai itt még nincsenek besorolva.',
       nace: 'A bal oldali fa a szakágazatok (TEÁOR) rendje: egy ágazatra kattintva látszik a hozzá tartozó funkció és a felelős minisztériumok.',
-      szmsz: 'A bal oldali fa a minisztériumok SZMSZ-ei, azokon belül az egységek. Fent a kereső a feladatok szövegében is keres.',
+      szmsz: 'A bal oldali fa a minisztériumok és három hivatal (MEKH, MNB, NAV) SZMSZ-ei, azokon belül az egységek. Fent a kereső a feladatok szövegében is keres.',
     };
     const multiCnt = (D.threads || []).filter(t => t.variants && t.variants.length > 1).length;
     // organisation count, and the bodies that run on two identifiers (a ministry that ceased and its successor of the same name)
     const orgNames = Object.values(D.orgs).map(n => n.replace(/\s*\(megszűnt \d+\)$/, ''));
     const doubled = [...new Set(orgNames.filter((n, i) => orgNames.indexOf(n) !== i))];
-    const orgSummary = `${orgNames.length} szervezet` + (doubled.length ? ` (${doubled.join(', ')} két azonosítón)` : '');
+    const orgSummary = `${orgNames.length} minisztérium` + (doubled.length ? ` (${doubled.join(', ')} két azonosítón)` : '');
     // the start page of every tab: what the viewer can show, one tile each; the numbers behind a <details>
     window.organoStartPage = m => `<div class="start"><h1>Feladat és szervezet</h1>` +
-      `<p class="lead">Mely minisztérium milyen feladatot lát el, és hogyan vándoroltak a feladatok 2010 és 2026 között. ${HINT[m]}</p>` +
+      `<p class="lead">Mely minisztérium vagy hivatal milyen feladatot lát el, és hogyan vándoroltak a feladatok 2010 és 2026 között. ${HINT[m]}</p>` +
       `<div class="tiles">` +
       `<a class="tile main" href="szmsz-transfer-overview.html"><b>Feladatátadások ábrája →</b><span>Melyik minisztériumtól melyikhez kerültek feladatok az átszervezésekkor, 2014–2026, idővonalon lejátszható.</span></a>` +
       `<a class="tile" href="#" data-start="P"><b>Feladatátadások listája</b><span>Minden átadás: honnan, hová, mikor, hány feladat, egységenként.</span></a>` +
-      `<a class="tile" href="#" data-start="szmsz"><b>Minisztériumok és SZMSZ-ek</b><span>Az SZMSZ-ek egységei és feladatai; egy feladat útja a változatokon át.</span></a>` +
+      `<a class="tile" href="#" data-start="szmsz"><b>Minisztériumok, hivatalok és SZMSZ-ek</b><span>Az SZMSZ-ek egységei és feladatai; egy feladat útja a változatokon át.</span></a>` +
       `<a class="tile" href="#" data-start="cofog"><b>Funkciók szerint (COFOG)</b><span>Kormányzati funkciónként: ki felel érte, mely feladatok tartoznak ide.</span></a>` +
       `<a class="tile" href="#" data-start="nace"><b>Szakágazat szerint (TEÁOR)</b><span>Ugyanez a gazdasági ágazatok rendjéből nézve.</span></a>` +
       `<a class="tile" href="public-health-overview.html"><b>Példa: népegészségügy →</b><span>Egy kidolgozott történet: a népegészségügyi intézmények szétválásai és egyesülései 2004–2026.</span></a>` +
       `</div>` +
-      `<details class="more"><summary>Az adatokról</summary>${orgSummary};` +
-      `${(D.threads || []).length} rendeleti hatásköri tárgykör (${multiCnt} több szövegváltozatból összefűzve); a feladatok a minisztériumok kiadáskori SZMSZ-eiből. ` +
+      `<details class="more"><summary>Az adatokról</summary>${orgSummary} és három hivatal; ` +
+      `${(D.threads || []).length} rendeleti hatásköri tárgykör (${multiCnt} több szövegváltozatból összefűzve); a feladatok a minisztériumok és három hivatal (MEKH, MNB, NAV) kiadáskori SZMSZ-eiből. ` +
       `Hatásköri adatok: ${esc(D.generated)}. Prototípus: a számok és a besorolások ellenőrzött mintákon mértek, nem jogi megállapítások.<br>` +
       `<b>Mért pontosság (2026-11-04, minden minisztérium akkor hatályos SZMSZ-én, a GEM 2026. november 26-i SZMSZ-e nélkül; független olvasók, szervezetenként 30 elemű minta):</b> ` +
       `a forrás feladatsorainak kb. 97,7%-a megvan a helyes egység alatt, a mintavett feladatok és egységek kb. 93,3%-a valódi feladat vagy egység (±2 pont). ` +
-      `<b>Ismert hiányok:</b> a BM, EüM és SZCSM egységfája lapos; egyes feladatok bevezető tagmondat nélküli töredékként jelennek meg; ` +
+      `<b>A három hivatal (2027-01-01, 26 SZMSZ, független olvasók, véletlen minta):</b> a végleges adaton a forrás 134 mintavett feladatsorából 134 megvan, 140 mintavett tételből 138 jó; a korábbi köröknél, addig nem olvasott éveken 97–100%, illetve 96–99%. A hivatalok egységeinek nincs COFOG-kódja. Az MNB 2013 októberétől szerepel: a korábbi öt SZMSZ-ét a program nem tudja megbízhatóan tagolni. ` +
+      `<b>Ismert hiányok a minisztériumoknál:</b> a BM, EüM és SZCSM egységfája lapos; egyes feladatok bevezető tagmondat nélküli töredékként jelennek meg; ` +
       `a régebbi SZMSZ-ekben szellem-duplikátumok és hiányzó osztályszintű feladatok vannak; a KBM és a TKKM ideiglenes szervezeti rendje, valamint a GEM-é (2026. szeptember 5. – november 26.) csak egységekkel szerepel, feladat nélkül; ` +
       `egyes kódbesorolások azonos nevű egységeknél eltérnek.</details>` +
-      `<details class="more"><summary>Mit jelentenek a szavak?</summary><b>Feladatfonal</b>: ugyanaz a feladat az egymást követő SZMSZ-ekben és minisztériumokban végigkövetve. ` +
-      `<b>Átadás</b>: egy feladat szövege kikerül egy minisztérium SZMSZ-éből, és legfeljebb 400 nap múlva egy másikéban megjelenik; a dátum az SZMSZ-ek kiadásából következik (az SZMSZ-módosítások nincsenek alkalmazva), a tényleges jogi átadás napját külön forrás igazolja. ` +
+      `<details class="more"><summary>Mit jelentenek a szavak?</summary><b>Feladatfonal</b>: ugyanaz a feladat az egymást követő SZMSZ-ekben és szervezetekben végigkövetve. ` +
+      `<b>Átadás</b>: egy feladat szövege kikerül egy szervezet SZMSZ-éből, és legfeljebb 400 nap múlva egy másikéban megjelenik; a dátum az SZMSZ-ek kiadásából következik (az SZMSZ-módosítások nincsenek alkalmazva), a tényleges jogi átadás napját külön forrás igazolja. ` +
       `<b>COFOG-kód</b>: a kormányzati funkció 6 jegyű kódja (15/2019. (XII. 7.) PM rendelet).</details></div>`;
     // the header's chart link follows the selection (a function, or a task thread with transfers), and says so
     // The selection is also kept in the address (#code=… or #thread=…), so the chart's back link returns to it.
