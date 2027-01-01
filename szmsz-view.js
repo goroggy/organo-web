@@ -492,7 +492,34 @@ window.SzmszView = (() => {
     }
   }
 
+  // what a key points at, in words: the indices in the keys change when the data is rebuilt
+  function labelOf(key) {
+    const x = { p: packages, d: docs, f: threads, u: units }[key[0]]?.[+key.slice(1)];
+    if (key === 'P' || !x) return '';
+    if (key[0] === 'd') return x.title + '|' + x.from;
+    if (key[0] === 'f') return x.text + '|' + x.docs[0].from;
+    if (key[0] === 'u') return docs[x.doc].title + '|' + unitPath(x).map(u => u.name).join('|');
+    return JSON.stringify([x.fromDoc.title, x.toDoc.title, x.from, x.to]);
+  }
+  function findKey(key, label) {
+    if (key === 'P') return packages.length ? key : null;
+    if (key.startsWith('o:')) return key.slice(2) in D.orgs ? key : null;
+    if (labelOf(key) === label) return key;
+    const list = { p: packages, d: docs, f: threads, u: units }[key[0]] || [];
+    for (let i = 0; i < list.length; i++) if (labelOf(key[0] + i) === label) return key[0] + i;
+    return null;
+  }
+
   return {
+    // the reader's place, and the way back to it on the next visit (the data is loaded by then)
+    state: () => (D ? { key: selected, label: selected ? labelOf(selected) : '', open: [...open] } : null),
+    reopen(q, place) {
+      query = q; runSearch();
+      const key = place && place.key ? findKey(place.key, place.label) : null;
+      if (key && key === place.key) place.open.forEach(k => open.add(k));
+      if (key) return select(key);
+      selected = null; renderTree(); showSearch();
+    },
     // quiet: loading for another page (the COFOG leaf's thread section), which keeps its own right panel
     load(done, quiet) {
       if (window.SZMSZ_POC) { if (!D) init(); return done(); }

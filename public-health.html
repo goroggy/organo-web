@@ -905,7 +905,14 @@
     document.getElementById("previous-event").addEventListener("click", () => selectEvent(selectedIndex - 1));
     document.getElementById("next-event").addEventListener("click", () => selectEvent(selectedIndex + 1));
     document.getElementById("play-toggle").addEventListener("click", togglePlayback);
-    selectEvent(0);
+    // the page reopens at the event the reader left (localStorage)
+    const STATE_KEY = "organo.public-health.html";
+    let lastDate = null;
+    try { lastDate = localStorage.getItem(STATE_KEY); } catch (error) { /* no storage */ }
+    selectEvent(Math.max(0, events.findIndex(event => event.date === lastDate)));
+    window.addEventListener("pagehide", () => {
+      try { localStorage.setItem(STATE_KEY, events[selectedIndex].date); } catch (error) { /* no storage */ }
+    });
   </script>
 </body>
 </html>

@@ -113,7 +113,7 @@
   <header class="topbar">
     <a class="brand" href="cofog-organo.html"><img src="logo.svg" alt="" width="30" height="30" style="vertical-align:middle;margin-right:10px">ORGANO</a>
     <div class="scope">Feladat és szervezet</div>
-    <div class="scope" id="pubstamp" title="A kiadás időpontja (a kiadó szkript írja be)" style="font-size:.78rem;opacity:.8">Kiadva: 2026-12-23 21:45</div>
+    <div class="scope" id="pubstamp" title="A kiadás időpontja (a kiadó szkript írja be)" style="font-size:.78rem;opacity:.8">Kiadva: 2027-01-01 14:41</div>
     <nav class="topnav">
       <a href="#" id="navHome">Kezdőlap</a>
       <a href="szmsz-transfer-overview.html" id="navChart">Átadások ábrája</a>
@@ -140,7 +140,7 @@
 
   <script src="data/cofog-poc.js"></script>
   <script src="data/szmsz-cofog.js" onerror="window.SZMSZ_COFOG = null"></script>
-  <script src="szmsz-view.js"></script>
+  <script src="szmsz-view.js?v=2"></script>
   <script>
   (() => {
     const D = window.COFOG_POC;
@@ -682,8 +682,56 @@
       if (where === 'P') { mode = 'szmsz'; selected = null; markTabs(); window.SzmszView.openKey('P'); return; }
       setMode(where);
     }, true);
-    if (!restoreFromHash()) showStart();
-    renderTree();
+    // ---- the page reopens where the reader left it (localStorage); an address naming another selection wins ----
+    const STATE_KEY = 'organo.state.v1';
+    let reopening = false;
+    function saveState() {
+      if (reopening && mode === 'szmsz') return;   // the last place is still loading: keep it
+      const tab = $('right').querySelector('button[data-ptab].on');
+      try {
+        localStorage.setItem(STATE_KEY, JSON.stringify({ mode, query: $('q').value, selected, open: [...open], hash: location.hash,
+          szmsz: mode === 'szmsz' ? window.SzmszView.state() : null, tab: tab ? tab.dataset.ptab : null,
+          right: Math.round($('right').scrollTop), tree: Math.round($('tree').scrollTop) }));
+      } catch (e) { /* no storage: the page starts from the beginning */ }
+    }
+    // parts of a page arrive later (the task layer), so the position is set again until it holds or the reader moves
+    function scrollBack(el, top) {
+      let tries = 25;
+      ['wheel', 'pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { tries = 0; }, { once: true, passive: true }));
+      const step = () => { if (tries-- <= 0) return; el.scrollTop = top; if (Math.abs(el.scrollTop - top) > 2) setTimeout(step, 200); };
+      step();
+    }
+    function reopenLast() {
+      let s = null;
+      try { s = JSON.parse(localStorage.getItem(STATE_KEY) || 'null'); } catch (e) { /* unreadable: start page */ }
+      if (!s || !['cofog', 'nace', 'szmsz'].includes(s.mode)) return false;
+      const place = s.selected || (s.szmsz && s.szmsz.key);
+      if (location.hash && !(place && s.hash === location.hash)) return false;
+      mode = s.mode; markTabs(); $('q').value = s.query; query = s.query.trim();
+      s.open.forEach(code => open.add(code));
+      const finish = () => {
+        reopening = false;
+        const tab = s.tab && $('right').querySelector(`button[data-ptab="${s.tab}"]`);
+        if (tab) tab.click();
+        scrollBack($('right'), s.right); scrollBack($('tree'), s.tree);
+      };
+      if (mode === 'szmsz') {
+        reopening = true;
+        window.SzmszView.load(() => { if (mode !== 'szmsz') return; window.SzmszView.reopen(query, s.szmsz); finish(); });
+        return true;
+      }
+      if (s.selected && current().byCode.has(s.selected)) select(s.selected); else { showStart(); renderTree(); }
+      finish();
+      return true;
+    }
+    if (!reopenLast()) {
+      if (!restoreFromHash()) showStart();
+      renderTree();
+    }
+    document.addEventListener('click', () => setTimeout(saveState, 0));
+    $('q').addEventListener('input', () => setTimeout(saveState, 300));
+    window.addEventListener('pagehide', saveState);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); });
   })();
   </script>
 </body>

@@ -1177,8 +1177,39 @@
     renderGuides();
     renderRibbons();
     renderNodes();
-    focusDate(dates[0].date);
-    startAutoplay();
+    // the page reopens where the reader left it (localStorage): moment, view, pace, playing or paused, position
+    const STATE_KEY = "organo." + location.pathname.split("/").pop();
+    function saveState() {
+      if (window.FILTER_EMPTY !== undefined) return;   // filtered from the viewer: not the reader's own place
+      const map = document.getElementById("flow-map");
+      try {
+        localStorage.setItem(STATE_KEY, JSON.stringify({ date: map.dataset.focusDate, mode: map.dataset.mode,
+          speed: document.getElementById("task-speed").value, playing: map.dataset.motion === "true", y: Math.round(window.scrollY) }));
+      } catch (error) { /* no storage: the page starts from the beginning */ }
+    }
+    function openPage() {
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem(STATE_KEY) || "null"); } catch (error) { /* unreadable */ }
+      const index = saved ? dates.findIndex(item => item.date === saved.date) : -1;
+      if (index < 0) {
+        focusDate(dates[0].date);
+        startAutoplay();
+        return;
+      }
+      if (taskStepDurations[saved.speed]) {
+        document.getElementById("task-speed").value = saved.speed;
+        taskStepMs = taskStepDurations[saved.speed];
+      }
+      storyIndex = index;
+      if (saved.mode === "tasks") setMode("tasks");
+      if (saved.playing) document.getElementById("flow-map").dataset.motion = "true";
+      focusDate(dates[index].date);
+      if (saved.playing) startAutoplay(); else pausePlayback();
+      window.scrollTo(0, saved.y);
+    }
+    window.addEventListener("pagehide", saveState);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) saveState(); });
+    openPage();
     document.getElementById("organisation-mode").addEventListener("click", () => setMode("organisations"));
     document.getElementById("task-mode").addEventListener("click", () => setMode("tasks"));
     document.getElementById("task-speed").addEventListener("change", event => setTaskSpeed(event.target.value));
